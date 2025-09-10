@@ -1,0 +1,16 @@
+version: "3.1"
+stories:
+- story: triage
+  steps:
+  - intent: symptom_check
+  - action: utter_triage_info
+
+- story: vaccine
+  steps:
+  - intent: vaccine_reminder
+  - action: action_vaccine_check
+
+- story: escalate
+  steps:
+  - intent: human_escalation
+  - action: utter_ask_pincode

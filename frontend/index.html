@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Multilingual Health Chatbot</title>
+<style>
+  :root{--pri:#2563eb;--bg:#f6f7fb}
+  *{box-sizing:border-box} body{margin:0;background:var(--bg);font-family:system-ui,Segoe UI,Arial}
+  .shell{max-width:980px;margin:24px auto;padding:16px}
+  .top{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .brand{font-weight:700;font-size:18px}
+  .controls{display:flex;gap:8px;align-items:center}
+  select,input[type="checkbox"]{padding:8px;border-radius:8px;border:1px solid #d1d5db;background:#fff}
+  label{font-size:14px}
+  .wrap{display:grid;grid-template-columns:1fr 360px;gap:16px}
+  .chat{background:#fff;border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.06);display:flex;flex-direction:column;min-height:560px}
+  .head{padding:12px 14px;border-bottom:1px solid #eee;background:linear-gradient(90deg,#2563eb,#3b82f6);color:#fff;border-top-left-radius:14px;border-top-right-radius:14px}
+  .msgs{flex:1;padding:14px;overflow:auto}
+  .bubble{max-width:78%;margin:10px 0;padding:10px 14px;border-radius:12px;line-height:1.35}
+  .bot{background:#eef2ff} .user{background:#2563eb;color:#fff;margin-left:auto}
+  .input{display:flex;border-top:1px solid #eee}
+  .input input{flex:1;padding:12px;border:0} .input button{border:0;background:var(--pri);color:#fff;padding:0 18px;cursor:pointer}
+  .offline{display:none;background:#fde68a;color:#000;padding:6px 10px;text-align:center;font-size:13px}
+  .side{background:#fff;border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.06);padding:14px}
+  .side h4{margin:6px 0 8px}
+  .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .kpi{background:#f8fafc;border:1px solid #e5e7eb;border-radius:12px;padding:10px;text-align:center}
+  .small{font-size:12px;color:#475569}
+  @media(max-width:900px){.wrap{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="top">
+    <div class="brand">🌍 Multilingual Health Chatbot</div>
+    <div class="controls">
+      <label>Language
+        <select id="lang">
+          <option value="en">English</option>
+          <option value="hi">हिन्दी</option>
+          <option value="ta">தமிழ்</option>
+          <option value="te">తెలుగు</option>
+          <option value="bn">বাংলা</option>
+          <option value="ur">اردو</option>
+        </select>
+      </label>
+      <label><input type="checkbox" id="consent"/> I consent to minimal data use</label>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="chat">
+      <div class="head">Assistant</div>
+      <div id="offline" class="offline">⚠️ Offline mode: reply with 1=Symptoms, 2=Vaccine, 9=Help.</div>
+      <div id="msgs" class="msgs"></div>
+      <div class="input">
+        <input id="text" placeholder="Type your message…"/>
+        <button id="send">Send</button>
+      </div>
+    </div>
+
+    <div class="side">
+      <h4>Key Features</h4>
+      <ul class="small">
+        <li>Multilingual UI & replies</li>
+        <li>Symptom triage (safe guidance)</li>
+        <li>Vaccination reminders (mock FHIR)</li>
+        <li>Human escalation</li>
+        <li>Offline SMS-style fallback</li>
+        <li>Analytics (usage counters)</li>
+        <li>Privacy-first (opt-in, minimal PII)</li>
+      </ul>
+      <h4>Analytics (live)</h4>
+      <div class="kpis">
+        <div class="kpi"><div class="small">Symptoms</div><div id="k-sym">0</div></div>
+        <div class="kpi"><div class="small">Vaccine</div><div id="k-vac">0</div></div>
+        <div class="kpi"><div class="small">Escalations</div><div id="k-esc">0</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const msgs = document.getElementById('msgs');
+const input = document.getElementById('text');
+const sendBtn = document.getElementById('send');
+const langSel = document.getElementById('lang');
+const consent = document.getElementById('consent');
+const offlineBar = document.getElementById('offline');
+
+const t = {
+  en:{hello:"👋 Select language and say 'symptom' or 'vaccine'.", offline:"Offline: 1=Symptoms, 2=Vaccine, 9=Help"},
+  hi:{hello:"👋 भाषा चुनें और 'लक्षण' या 'टीका' लिखें।", offline:"ऑफलाइन: 1=लक्षण, 2=टीका, 9=सहायता"},
+  ta:{hello:"👋 மொழியைத் தேர்ந்தெடுத்து 'அறிகுறி' அல்லது 'தடுப்பூசி' என்று சொல்லுங்கள்.", offline:"ஆஃப்லைன்: 1=அறிகுறி 2=தடுப்பூசி 9=உதவி"}
+};
+
+function bubble(text, who='bot'){
+  const d=document.createElement('div'); d.className=`bubble ${who}`; d.textContent=text;
+  msgs.appendChild(d); msgs.scrollTop=msgs.scrollHeight;
+}
+function isOffline(){
+  const off = !navigator.onLine;
+  offlineBar.style.display = off ? 'block':'none';
+  return off;
+}
+
+async function send(){
+  const m = input.value.trim(); if(!m) return;
+  bubble(m,'user'); input.value='';
+  const lang = langSel.value;
+  if(isOffline()){
+    if(m==='1') bubble({en:'Describe symptoms (fever, cough, etc.)',hi:'लक्षण बताइए',ta:'அறிகுறികളെச் சொல்லுங்கள்'}[lang]||t.en.offline);
+    else if(m==='2') bubble({en:'Next vaccine? Send DOB:YYYY-MM-DD',hi:'टीका अनुस्मारक हेतु DOB भेजें',ta:'தடுப்பூசி நினைவூட்ட—DOB அனுப்பவும்'}[lang]||'');
+    else bubble(t[lang]?.offline||t.en.offline); return;
+  }
+  const res = await fetch('http://localhost:8080/chat',{
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({message:m, lang, consent: !!consent.checked})
+  }).then(r=>r.json()).catch(()=>({reply:"Server not reachable"}));
+  bubble(res.reply||'…');
+  document.getElementById('k-sym').textContent=res.kpis?.symptoms??0;
+  document.getElementById('k-vac').textContent=res.kpis?.vaccines??0;
+  document.getElementById('k-esc').textContent=res.kpis?.escalations??0;
+}
+sendBtn.onclick=send; input.addEventListener('keydown',e=>e.key==='Enter'&&send());
+window.addEventListener('load',()=>bubble(t[langSel.value]?.hello||t.en.hello));
+window.addEventListener('online',()=>isOffline()); window.addEventListener('offline',()=>isOffline());
+</script>
+</body>
+</html>

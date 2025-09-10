@@ -1,0 +1,31 @@
+version: "3.1"
+intents:
+  - greet
+  - symptom_check
+  - vaccine_reminder
+  - human_escalation
+  - goodbye
+entities:
+  - pincode
+  - dob
+slots:
+  pincode:
+    type: text
+    influence_conversation: false
+  dob:
+    type: text
+responses:
+  utter_greet:
+    - text: "Hello! How can I help? (say 'symptom' or 'vaccine')"
+  utter_goodbye:
+    - text: "Take care!"
+  utter_ask_pincode:
+    - text: "Please share 6-digit pincode to find a nearby health worker."
+  utter_triage_info:
+    - text: "SYMPTOM_TRIAGE"  # special token processed by backend
+actions:
+  - action_vaccine_check
+  - action_escalate
+session_config:
+  session_expiration_time: 60
+  carry_over_slots_to_new_session: true

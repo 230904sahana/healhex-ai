@@ -1,0 +1,16 @@
+version: "3.1"
+rules:
+- rule: greet
+  steps:
+  - intent: greet
+  - action: utter_greet
+
+- rule: goodbye
+  steps:
+  - intent: goodbye
+  - action: utter_goodbye
+
+- rule: handle escalation with pincode
+  steps:
+  - intent: human_escalation
+  - action: utter_ask_pincode

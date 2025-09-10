@@ -1,0 +1,36 @@
+version: "3.1"
+nlu:
+- intent: greet
+  examples: |
+    - hello
+    - hi
+    - नमस्ते
+    - வணக்கம்
+    - హలో
+    - সালাম
+- intent: symptom_check
+  examples: |
+    - symptom
+    - I have fever and cough
+    - मेरे लक्षण
+    - எனக்கு காய்ச்சல், இருமல்
+    - లక్షణాలు
+    - symptoms check
+- intent: vaccine_reminder
+  examples: |
+    - vaccine
+    - vaccination reminder
+    - टीका
+    - தடுப்பூசி
+    - when is my next vaccine
+- intent: human_escalation
+  examples: |
+    - talk to a human
+    - need help
+    - हेल्प
+    - உதவி
+- intent: goodbye
+  examples: |
+    - bye
+    - good night
+    - धन्यवाद
